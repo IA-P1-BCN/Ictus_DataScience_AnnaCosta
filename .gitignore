@@ -1,0 +1,28 @@
+# Entornos y caché de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Variables de entorno
+.env
+
+# MLflow (los experimentos se regeneran con `python -m src.train`)
+mlruns/
+mlartifacts/
+mlflow.db
+optuna.db
+
+# Base de datos local de predicciones
+data/*.db
+
+# Datos en otros formatos
+data/*.xlsx
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
