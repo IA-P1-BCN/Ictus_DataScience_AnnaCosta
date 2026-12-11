@@ -1,6 +1,7 @@
 """Definición de los modelos que se comparan."""
 from __future__ import annotations
 
+import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 
@@ -49,11 +50,36 @@ def crear_red(n_entradas: int, capas=(32, 16), dropout: float = 0.0, l2: float =
     return modelo
 
 
+def pesos_clase(y, factor: float = 1.0) -> dict[int, float]:
+    """Pesos 'balanced' (n / (2 · n_clase)); `factor` multiplica el peso de los positivos.
+
+    Con un 5 % de ictus, cada positivo pesa ≈ 19 veces más que un negativo.
+    """
+    y = np.asarray(y)
+    n, n_pos = len(y), int(y.sum())
+    return {0: n / (2 * (n - n_pos)), 1: factor * n / (2 * n_pos)}
+
+
+def sobremuestrear(X, y, proporcion: float = 1.0, seed: int = SEED):
+    """Repite al azar pacientes con ictus hasta que haya `proporcion` positivos por cada negativo.
+
+    Solo se aplica a train: validación y test conservan la proporción real.
+    """
+    rng = np.random.default_rng(seed)
+    y = np.asarray(y)
+    pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    extra = rng.choice(pos, size=max(int(proporcion * len(neg)) - len(pos), 0), replace=True)
+    idx = rng.permutation(np.concatenate([neg, pos, extra]))
+    return X[idx], y[idx]
+
+
 def entrenar_red(modelo, X_train, y_train, X_val, y_val, epochs: int = 200,
-                 batch_size: int = 64, paciencia: int | None = 20):
+                 batch_size: int = 64, paciencia: int | None = 20, class_weight=None):
     """Entrena con EarlyStopping sobre la pérdida de validación.
 
-    Con `paciencia=None` se entrena todas las épocas (para ver el sobreajuste).
+    Si hay `class_weight`, la pérdida de validación se pondera igual que la de train
+    para que las dos curvas sean comparables y el early stopping tenga sentido.
+    Con `paciencia=None` se entrenan todas las épocas (para ver el sobreajuste).
     """
     import keras
 
@@ -61,9 +87,13 @@ def entrenar_red(modelo, X_train, y_train, X_val, y_val, epochs: int = 200,
     if paciencia is not None:
         callbacks.append(keras.callbacks.EarlyStopping(
             monitor="val_loss", patience=paciencia, restore_best_weights=True))
+    validacion = (X_val, y_val)
+    if class_weight is not None:
+        validacion = (X_val, y_val, np.where(np.asarray(y_val) == 1, class_weight[1], class_weight[0]))
     historia = modelo.fit(
         X_train, y_train,
-        validation_data=(X_val, y_val),
-        epochs=epochs, batch_size=batch_size, callbacks=callbacks, verbose=0,
+        validation_data=validacion,
+        epochs=epochs, batch_size=batch_size, callbacks=callbacks,
+        class_weight=class_weight, verbose=0,
     )
     return historia.history

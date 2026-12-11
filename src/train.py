@@ -15,7 +15,8 @@ from sklearn.pipeline import Pipeline
 
 from src.config import SEED
 from src.metricas import NOMBRES_METRICAS, calcular_metricas, elegir_umbral
-from src.modelos import crear_logreg, crear_random_forest, crear_red, entrenar_red
+from src.modelos import (crear_logreg, crear_random_forest, crear_red, entrenar_red,
+                         pesos_clase, sobremuestrear)
 from src.preprocesado import cargar_datos, construir_preprocesador, dividir_datos, separar_xy
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")  # menos ruido de TensorFlow en consola
@@ -30,9 +31,13 @@ BASELINES = {
 }
 
 # Configuraciones de la red neuronal que se comparan
+# desbalance: "ninguno", "class_weight" (con factor extra para los positivos) o "sobremuestreo"
+RED_BASE = dict(capas=(32, 16), dropout=0.0, l2=0.0, lr=1e-3, batch_size=64, epochs=200,
+                paciencia=20, desbalance="ninguno", factor_pos=1.0)
 REDES = {
-    "red_simple": dict(capas=(32, 16), dropout=0.0, l2=0.0, lr=1e-3, batch_size=64,
-                       epochs=200, paciencia=20),
+    "red_simple": RED_BASE,
+    "red_class_weight": {**RED_BASE, "desbalance": "class_weight"},
+    "red_sobremuestreo": {**RED_BASE, "desbalance": "sobremuestreo"},
 }
 
 
@@ -81,10 +86,17 @@ def entrenar_red_neuronal(nombre, cfg, train, val):
     X_train, X_val = prep.transform(X_train_df), prep.transform(X_val_df)
     y_tr, y_va = y_train.to_numpy(), y_val.to_numpy()
 
+    X_fit, y_fit, pesos = X_train, y_tr, None
+    if cfg["desbalance"] == "class_weight":
+        pesos = pesos_clase(y_tr, cfg["factor_pos"])
+    elif cfg["desbalance"] == "sobremuestreo":
+        X_fit, y_fit = sobremuestrear(X_train, y_tr)
+
     modelo = crear_red(X_train.shape[1], capas=cfg["capas"], dropout=cfg["dropout"],
                        l2=cfg["l2"], lr=cfg["lr"])
-    historia = entrenar_red(modelo, X_train, y_tr, X_val, y_va, epochs=cfg["epochs"],
-                            batch_size=cfg["batch_size"], paciencia=cfg["paciencia"])
+    historia = entrenar_red(modelo, X_fit, y_fit, X_val, y_va, epochs=cfg["epochs"],
+                            batch_size=cfg["batch_size"], paciencia=cfg["paciencia"],
+                            class_weight=pesos)
 
     proba_train = modelo.predict(X_train, verbose=0).ravel()
     proba_val = modelo.predict(X_val, verbose=0).ravel()
