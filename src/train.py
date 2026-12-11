@@ -14,6 +14,7 @@ from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 
 from src.config import SEED
+from src.graficos import curvas_perdida
 from src.metricas import NOMBRES_METRICAS, calcular_metricas, elegir_umbral
 from src.modelos import (crear_logreg, crear_random_forest, crear_red, entrenar_red,
                          pesos_clase, sobremuestrear)
@@ -38,6 +39,12 @@ REDES = {
     "red_simple": RED_BASE,
     "red_class_weight": {**RED_BASE, "desbalance": "class_weight"},
     "red_sobremuestreo": {**RED_BASE, "desbalance": "sobremuestreo"},
+    # Sin early stopping ni regularización y con más neuronas: para ver el sobreajuste
+    "red_sin_regularizar": {**RED_BASE, "capas": (128, 64), "epochs": 150, "paciencia": None,
+                            "desbalance": "class_weight"},
+    # Dropout + L2 + early stopping
+    "red_regularizada": {**RED_BASE, "capas": (64, 32), "dropout": 0.3, "l2": 1e-3,
+                         "desbalance": "class_weight"},
 }
 
 
@@ -103,6 +110,7 @@ def entrenar_red_neuronal(nombre, cfg, train, val):
     fila = resumir(nombre, y_tr, proba_train, y_va, proba_val)
     fila["epocas"] = len(historia["loss"])
     fila["mejor_epoca"] = int(np.argmin(historia["val_loss"])) + 1
+    curvas_perdida(historia, nombre)
     return (prep, modelo), fila, historia
 
 
