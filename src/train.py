@@ -4,17 +4,23 @@ Uso:  python -m src.train
 """
 from __future__ import annotations
 
+import os
 import warnings
 
+import numpy as np
 import pandas as pd
 from sklearn.exceptions import UndefinedMetricWarning
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 
 from src.config import SEED
+from src.graficos import curvas_perdida
 from src.metricas import NOMBRES_METRICAS, calcular_metricas, elegir_umbral
-from src.modelos import crear_logreg, crear_random_forest
+from src.modelos import (crear_logreg, crear_random_forest, crear_red, entrenar_red,
+                         pesos_clase, sobremuestrear)
 from src.preprocesado import cargar_datos, construir_preprocesador, dividir_datos, separar_xy
+
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")  # menos ruido de TensorFlow en consola
 
 # La logística sin ponderar no predice ningún positivo con umbral 0,5 en la CV: es esperado
 warnings.filterwarnings("ignore", category=UndefinedMetricWarning)
@@ -23,6 +29,22 @@ BASELINES = {
     "logreg": lambda: crear_logreg(class_weight=None),
     "logreg_balanced": lambda: crear_logreg(class_weight="balanced"),
     "random_forest_balanced": lambda: crear_random_forest(),
+}
+
+# Configuraciones de la red neuronal que se comparan
+# desbalance: "ninguno", "class_weight" (con factor extra para los positivos) o "sobremuestreo"
+RED_BASE = dict(capas=(32, 16), dropout=0.0, l2=0.0, lr=1e-3, batch_size=64, epochs=200,
+                paciencia=20, desbalance="ninguno", factor_pos=1.0)
+REDES = {
+    "red_simple": RED_BASE,
+    "red_class_weight": {**RED_BASE, "desbalance": "class_weight"},
+    "red_sobremuestreo": {**RED_BASE, "desbalance": "sobremuestreo"},
+    # Sin early stopping ni regularización y con más neuronas: para ver el sobreajuste
+    "red_sin_regularizar": {**RED_BASE, "capas": (128, 64), "epochs": 150, "paciencia": None,
+                            "desbalance": "class_weight"},
+    # Dropout + L2 + early stopping
+    "red_regularizada": {**RED_BASE, "capas": (64, 32), "dropout": 0.3, "l2": 1e-3,
+                         "desbalance": "class_weight"},
 }
 
 
@@ -38,6 +60,19 @@ def validacion_cruzada(pipe, X, y, n_splits: int = 5) -> dict[str, float]:
     return salida
 
 
+def resumir(nombre, y_train, proba_train, y_val, proba_val) -> dict:
+    """Las mismas métricas para todos los experimentos, con el umbral elegido en validación."""
+    umbral = elegir_umbral(y_val, proba_val)
+    fila = {"run": nombre, "umbral": umbral}
+    for prefijo, y, p in [("train", y_train, proba_train), ("val", y_val, proba_val)]:
+        for k, v in calcular_metricas(y, p, umbral).items():
+            fila[f"{prefijo}_{k}"] = v
+    fila["val_recall_umbral_05"] = calcular_metricas(y_val, proba_val, 0.5)["recall"]
+    fila["gap_auc_roc"] = fila["train_auc_roc"] - fila["val_auc_roc"]
+    fila["gap_recall"] = fila["train_recall"] - fila["val_recall"]
+    return fila
+
+
 def entrenar_baseline(nombre, train, val):
     X_train, y_train = separar_xy(train)
     X_val, y_val = separar_xy(val)
@@ -45,24 +80,47 @@ def entrenar_baseline(nombre, train, val):
     cv = validacion_cruzada(pipe, X_train, y_train)
     pipe.fit(X_train, y_train)
 
-    proba_train = pipe.predict_proba(X_train)[:, 1]
-    proba_val = pipe.predict_proba(X_val)[:, 1]
-    umbral = elegir_umbral(y_val, proba_val)
-    fila = {"run": nombre, "umbral": umbral}
-    for prefijo, y, p in [("train", y_train, proba_train), ("val", y_val, proba_val)]:
-        for k, v in calcular_metricas(y, p, umbral).items():
-            fila[f"{prefijo}_{k}"] = v
-    fila["val_recall_umbral_05"] = calcular_metricas(y_val, proba_val, 0.5)["recall"]
+    fila = resumir(nombre, y_train, pipe.predict_proba(X_train)[:, 1],
+                   y_val, pipe.predict_proba(X_val)[:, 1])
     fila.update(cv)
     return pipe, fila
+
+
+def entrenar_red_neuronal(nombre, cfg, train, val):
+    X_train_df, y_train = separar_xy(train)
+    X_val_df, y_val = separar_xy(val)
+    prep = construir_preprocesador().fit(X_train_df)
+    X_train, X_val = prep.transform(X_train_df), prep.transform(X_val_df)
+    y_tr, y_va = y_train.to_numpy(), y_val.to_numpy()
+
+    X_fit, y_fit, pesos = X_train, y_tr, None
+    if cfg["desbalance"] == "class_weight":
+        pesos = pesos_clase(y_tr, cfg["factor_pos"])
+    elif cfg["desbalance"] == "sobremuestreo":
+        X_fit, y_fit = sobremuestrear(X_train, y_tr)
+
+    modelo = crear_red(X_train.shape[1], capas=cfg["capas"], dropout=cfg["dropout"],
+                       l2=cfg["l2"], lr=cfg["lr"])
+    historia = entrenar_red(modelo, X_fit, y_fit, X_val, y_va, epochs=cfg["epochs"],
+                            batch_size=cfg["batch_size"], paciencia=cfg["paciencia"],
+                            class_weight=pesos)
+
+    proba_train = modelo.predict(X_train, verbose=0).ravel()
+    proba_val = modelo.predict(X_val, verbose=0).ravel()
+    fila = resumir(nombre, y_tr, proba_train, y_va, proba_val)
+    fila["epocas"] = len(historia["loss"])
+    fila["mejor_epoca"] = int(np.argmin(historia["val_loss"])) + 1
+    curvas_perdida(historia, nombre)
+    return (prep, modelo), fila, historia
 
 
 def main():
     datos = cargar_datos()
     train, val, _ = dividir_datos(datos)  # test no se toca aquí
     filas = [entrenar_baseline(nombre, train, val)[1] for nombre in BASELINES]
+    filas += [entrenar_red_neuronal(nombre, cfg, train, val)[1] for nombre, cfg in REDES.items()]
     tabla = pd.DataFrame(filas).set_index("run")
-    cols = ["umbral", "val_recall_umbral_05"] + [f"val_{m}" for m in NOMBRES_METRICAS]
+    cols = ["umbral", "val_recall_umbral_05"] + [f"val_{m}" for m in NOMBRES_METRICAS] + ["gap_auc_roc"]
     print(tabla[cols].round(3).to_string())
 
 
