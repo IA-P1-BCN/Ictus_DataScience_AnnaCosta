@@ -18,6 +18,7 @@ from src.graficos import curvas_perdida
 from src.metricas import NOMBRES_METRICAS, calcular_metricas, elegir_umbral
 from src.modelos import (crear_logreg, crear_random_forest, crear_red, entrenar_red,
                          pesos_clase, sobremuestrear)
+from src.seguimiento import configurar_mlflow, registrar_run
 from src.preprocesado import cargar_datos, construir_preprocesador, dividir_datos, separar_xy
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")  # menos ruido de TensorFlow en consola
@@ -110,15 +111,40 @@ def entrenar_red_neuronal(nombre, cfg, train, val):
     fila = resumir(nombre, y_tr, proba_train, y_va, proba_val)
     fila["epocas"] = len(historia["loss"])
     fila["mejor_epoca"] = int(np.argmin(historia["val_loss"])) + 1
-    curvas_perdida(historia, nombre)
+    fila["figura"] = curvas_perdida(historia, nombre)
     return (prep, modelo), fila, historia
 
 
+def params_baseline(pipe) -> dict:
+    modelo = pipe.named_steps["modelo"]
+    claves = ["class_weight", "C", "max_iter", "n_estimators", "min_samples_leaf"]
+    return {"tipo": "sklearn", "algoritmo": type(modelo).__name__,
+            **{k: v for k, v in modelo.get_params().items() if k in claves}}
+
+
+def params_red(cfg) -> dict:
+    return {"tipo": "keras", "algoritmo": "red_densa", **cfg}
+
+
 def main():
+    print("MLflow:", configurar_mlflow())
     datos = cargar_datos()
     train, val, _ = dividir_datos(datos)  # test no se toca aquí
-    filas = [entrenar_baseline(nombre, train, val)[1] for nombre in BASELINES]
-    filas += [entrenar_red_neuronal(nombre, cfg, train, val)[1] for nombre, cfg in REDES.items()]
+
+    filas = []
+    for nombre in BASELINES:
+        pipe, fila = entrenar_baseline(nombre, train, val)
+        registrar_run(nombre, params_baseline(pipe), fila,
+                      extra_metricas=[k for k in fila if k.startswith("cv_")],
+                      tags={"fase": "baseline"})
+        filas.append(fila)
+
+    for nombre, cfg in REDES.items():
+        _, fila, _ = entrenar_red_neuronal(nombre, cfg, train, val)
+        registrar_run(nombre, params_red(cfg), fila, figuras=[fila["figura"]],
+                      extra_metricas=["epocas", "mejor_epoca"], tags={"fase": "red_neuronal"})
+        filas.append(fila)
+
     tabla = pd.DataFrame(filas).set_index("run")
     cols = ["umbral", "val_recall_umbral_05"] + [f"val_{m}" for m in NOMBRES_METRICAS] + ["gap_auc_roc"]
     print(tabla[cols].round(3).to_string())
