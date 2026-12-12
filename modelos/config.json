@@ -1,0 +1,51 @@
+{
+  "nombre": "red_regularizada",
+  "umbral": 0.533595860004425,
+  "recall_objetivo": 0.8,
+  "columnas": [
+    "age",
+    "avg_glucose_level",
+    "bmi",
+    "hypertension",
+    "heart_disease",
+    "gender",
+    "ever_married",
+    "work_type",
+    "Residence_type",
+    "smoking_status"
+  ],
+  "params": {
+    "tipo": "keras",
+    "algoritmo": "red_densa",
+    "capas": [
+      64,
+      32
+    ],
+    "dropout": 0.3,
+    "l2": 0.001,
+    "lr": 0.001,
+    "batch_size": 64,
+    "epochs": 200,
+    "paciencia": 20,
+    "desbalance": "class_weight",
+    "factor_pos": 1.0
+  },
+  "metricas_train": {
+    "recall": 0.8187919463087249,
+    "precision": 0.13863636363636364,
+    "f1": 0.2371234207968902,
+    "auc_roc": 0.852658677906721,
+    "auc_pr": 0.21572136733225936
+  },
+  "metricas_validacion": {
+    "recall": 0.8163265306122449,
+    "precision": 0.1388888888888889,
+    "f1": 0.23738872403560832,
+    "auc_roc": 0.8333943926039266,
+    "auc_pr": 0.24219447524696908,
+    "recall_umbral_05": 0.8571428571428571
+  },
+  "fecha_entrenamiento": "2026-12-09T10:55:14",
+  "mlflow_run_id": "9f97cba496cb4df2b8d22cfad2fca243",
+  "tipo": "keras"
+}
