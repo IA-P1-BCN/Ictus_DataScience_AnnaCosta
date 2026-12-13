@@ -4,6 +4,7 @@ Uso:  python -m src.train
 """
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import warnings
@@ -51,6 +52,20 @@ REDES = {
     "red_regularizada": {**RED_BASE, "capas": (64, 32), "dropout": 0.3, "l2": 1e-3,
                          "desbalance": "class_weight"},
 }
+
+
+
+def red_optuna() -> dict | None:
+    """Configuración de la mejor red encontrada por `python -m src.optimizar`, si existe."""
+    ruta = REPORTS_DIR / "optuna_mejores_params.json"
+    if not ruta.exists():
+        return None
+    p = json.loads(ruta.read_text(encoding="utf-8"))["params"]
+    return {**RED_BASE, **p, "capas": tuple(p["capas"]), "desbalance": "class_weight"}
+
+
+if red_optuna() is not None:
+    REDES["red_optuna"] = red_optuna()
 
 # Regla de selección (ver README): entre los modelos con recall de validación >= 0,80 y
 # diferencia train-validación en AUC-ROC <= 5 puntos, el de mayor AUC-PR en validación.
