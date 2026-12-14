@@ -1,0 +1,10 @@
+run,umbral,train_recall,train_precision,train_f1,train_auc_roc,train_auc_pr,val_recall,val_precision,val_f1,val_auc_roc,val_auc_pr,val_recall_umbral_05,gap_auc_roc,gap_recall,cv_recall_media,cv_recall_std,cv_precision_media,cv_precision_std,cv_f1_media,cv_f1_std,cv_roc_auc_media,cv_roc_auc_std,cv_average_precision_media,cv_average_precision_std,algoritmo,epocas,mejor_epoca,complejidad,cumple_regla,seleccionado
+logreg,0.0534,0.7919,0.138,0.2351,0.8461,0.2091,0.8367,0.1541,0.2603,0.8406,0.2185,0.0,0.0055,-0.0448,0.0,0.0,0.0,0.0,0.0,0.0,0.8346,0.0083,0.2022,0.0256,LogisticRegression,,,1,True,False
+logreg_balanced,0.5422,0.7718,0.1447,0.2436,0.8464,0.2022,0.8163,0.1613,0.2694,0.8398,0.2178,0.8367,0.0067,-0.0445,0.7646,0.0502,0.1305,0.0067,0.2229,0.0116,0.8335,0.008,0.2039,0.0261,LogisticRegression,,,1,True,False
+random_forest_balanced,0.4865,0.9329,0.158,0.2702,0.9192,0.3766,0.8163,0.1471,0.2492,0.8318,0.2084,0.7959,0.0874,0.1166,0.7846,0.0648,0.1378,0.0086,0.2344,0.0151,0.8256,0.0161,0.1822,0.0271,RandomForestClassifier,,,2,False,False
+red_simple,0.0478,0.8591,0.1336,0.2313,0.8658,0.2663,0.8367,0.134,0.231,0.8226,0.2066,0.0,0.0432,0.0223,,,,,,,,,,,red_densa,34.0,14.0,3,True,False
+red_class_weight,0.4933,0.8725,0.1343,0.2328,0.8627,0.2301,0.8163,0.1325,0.2279,0.8246,0.2217,0.7959,0.0381,0.0562,,,,,,,,,,,red_densa,29.0,9.0,3,True,False
+red_sobremuestreo,0.1914,0.9866,0.1361,0.2392,0.9426,0.3761,0.8367,0.1195,0.2092,0.7855,0.2562,0.4898,0.1571,0.1498,,,,,,,,,,,red_densa,39.0,19.0,3,False,False
+red_sin_regularizar,0.0,1.0,0.0999,0.1816,0.9989,0.9729,0.8367,0.0837,0.1521,0.7244,0.1225,0.2245,0.2745,0.1633,,,,,,,,,,,red_densa,150.0,2.0,3,False,False
+red_regularizada,0.5336,0.8188,0.1386,0.2371,0.8527,0.2157,0.8163,0.1389,0.2374,0.8334,0.2422,0.8571,0.0193,0.0025,,,,,,,,,,,red_densa,26.0,6.0,3,True,True
+red_optuna,0.5938,0.8255,0.1442,0.2455,0.8575,0.216,0.8367,0.1524,0.2579,0.8333,0.2233,0.8776,0.0242,-0.0112,,,,,,,,,,,red_densa,200.0,197.0,3,True,False
