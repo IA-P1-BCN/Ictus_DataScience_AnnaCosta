@@ -1,0 +1,98 @@
+{
+  "modelo": "red_regularizada",
+  "umbral": 0.533595860004425,
+  "tabla": [
+    {
+      "conjunto": "train",
+      "recall": 0.8188,
+      "precision": 0.1386,
+      "f1": 0.2371,
+      "auc_roc": 0.8527,
+      "auc_pr": 0.2157
+    },
+    {
+      "conjunto": "validacion",
+      "recall": 0.8163,
+      "precision": 0.1389,
+      "f1": 0.2374,
+      "auc_roc": 0.8334,
+      "auc_pr": 0.2422
+    },
+    {
+      "conjunto": "test",
+      "recall": 0.8,
+      "precision": 0.1423,
+      "f1": 0.2417,
+      "auc_roc": 0.8366,
+      "auc_pr": 0.182
+    }
+  ],
+  "gap_train_test": {
+    "recall": 0.0188,
+    "precision": -0.0037,
+    "f1": -0.0046,
+    "auc_roc": 0.016,
+    "auc_pr": 0.0337
+  },
+  "alarmas_gap_mayor_5_puntos": [],
+  "matriz_confusion_test": {
+    "tn": 706,
+    "fp": 241,
+    "fn": 10,
+    "tp": 40
+  },
+  "importancia_variables": [
+    {
+      "variable": "age",
+      "caida_auc_media": 0.2915,
+      "caida_auc_std": 0.0436
+    },
+    {
+      "variable": "smoking_status",
+      "caida_auc_media": 0.0033,
+      "caida_auc_std": 0.0036
+    },
+    {
+      "variable": "heart_disease",
+      "caida_auc_media": 0.003,
+      "caida_auc_std": 0.0019
+    },
+    {
+      "variable": "hypertension",
+      "caida_auc_media": 0.0025,
+      "caida_auc_std": 0.0023
+    },
+    {
+      "variable": "bmi",
+      "caida_auc_media": 0.0012,
+      "caida_auc_std": 0.0052
+    },
+    {
+      "variable": "avg_glucose_level",
+      "caida_auc_media": 0.0012,
+      "caida_auc_std": 0.0079
+    },
+    {
+      "variable": "gender",
+      "caida_auc_media": 0.0006,
+      "caida_auc_std": 0.002
+    },
+    {
+      "variable": "work_type",
+      "caida_auc_media": -0.0007,
+      "caida_auc_std": 0.0021
+    },
+    {
+      "variable": "ever_married",
+      "caida_auc_media": -0.0029,
+      "caida_auc_std": 0.0029
+    },
+    {
+      "variable": "Residence_type",
+      "caida_auc_media": -0.0044,
+      "caida_auc_std": 0.0026
+    }
+  ],
+  "n_test": 997,
+  "positivos_test": 50
+}
