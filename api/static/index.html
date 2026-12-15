@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riesgo de ictus · Hospital F5</title>
+<style>
+  :root { --rojo: #c0392b; --verde: #1e8449; --gris: #5d6d7e; --borde: #d5d8dc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f7; color: #1c2833; }
+  main { max-width: 860px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+  .sub { color: var(--gris); margin: 0 0 1.5rem; }
+  form, .resultado { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 1.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem 1.25rem; }
+  label { display: flex; flex-direction: column; gap: .35rem; font-size: .9rem; font-weight: 600; }
+  input, select { font: inherit; font-weight: 400; padding: .5rem .6rem; border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
+  button { margin-top: 1.5rem; font: inherit; font-weight: 600; padding: .7rem 1.6rem; border: 0; border-radius: 6px; background: #1c2833; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .resultado { margin-top: 1.5rem; display: none; }
+  .etiqueta { display: inline-block; padding: .35rem .8rem; border-radius: 999px; color: #fff; font-weight: 700; }
+  .alto { background: var(--rojo); } .bajo { background: var(--verde); }
+  .barra { position: relative; height: 14px; background: #eaeded; border-radius: 7px; margin: 1.2rem 0 .4rem; }
+  .relleno { height: 100%; border-radius: 7px; background: var(--gris); }
+  .marca { position: absolute; top: -5px; width: 2px; height: 24px; background: #1c2833; }
+  .leyenda { display: flex; justify-content: space-between; font-size: .8rem; color: var(--gris); }
+  .aviso { font-size: .82rem; color: var(--gris); margin-top: 1rem; }
+  .error { color: var(--rojo); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Riesgo de ictus</h1>
+  <p class="sub">Prototipo del hospital F5 · rellena los datos del paciente antes de la consulta.</p>
+
+  <form id="form">
+    <div class="grid">
+      <label>Edad (años)<input name="age" type="number" min="0" max="120" step="0.1" value="67" required></label>
+      <label>Sexo
+        <select name="gender"><option value="Female">Mujer</option><option value="Male" selected>Hombre</option></select>
+      </label>
+      <label>Hipertensión
+        <select name="hypertension"><option value="0">No</option><option value="1">Sí</option></select>
+      </label>
+      <label>Cardiopatía
+        <select name="heart_disease"><option value="0">No</option><option value="1" selected>Sí</option></select>
+      </label>
+      <label>Glucosa media (mg/dL)<input name="avg_glucose_level" type="number" min="40" max="400" step="0.01" value="228.69" required></label>
+      <label>IMC<input name="bmi" type="number" min="10" max="80" step="0.1" value="36.6" required></label>
+      <label>Tabaco
+        <select name="smoking_status">
+          <option value="never smoked">Nunca ha fumado</option>
+          <option value="formerly smoked" selected>Ex fumador</option>
+          <option value="smokes">Fuma</option>
+          <option value="Unknown">Desconocido</option>
+        </select>
+      </label>
+      <label>Alguna vez casado/a
+        <select name="ever_married"><option value="Yes">Sí</option><option value="No">No</option></select>
+      </label>
+      <label>Tipo de trabajo
+        <select name="work_type">
+          <option value="Private">Empresa privada</option>
+          <option value="Self-employed">Autónomo</option>
+          <option value="Govt_job">Sector público</option>
+          <option value="children">Menor (niño/a)</option>
+        </select>
+      </label>
+      <label>Residencia
+        <select name="Residence_type"><option value="Urban">Urbana</option><option value="Rural">Rural</option></select>
+      </label>
+    </div>
+    <button type="submit" id="enviar">Clasificar paciente</button>
+  </form>
+
+  <section class="resultado" id="resultado" aria-live="polite"></section>
+</main>
+
+<script>
+const form = document.getElementById("form");
+const caja = document.getElementById("resultado");
+const boton = document.getElementById("enviar");
+const NUMERICOS = ["age", "avg_glucose_level", "bmi", "hypertension", "heart_disease"];
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const datos = Object.fromEntries(new FormData(form));
+  NUMERICOS.forEach((k) => (datos[k] = Number(datos[k])));
+  boton.disabled = true;
+  caja.style.display = "block";
+  caja.innerHTML = "Calculando…";
+  try {
+    const r = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const res = await r.json();
+    if (!r.ok) throw new Error(JSON.stringify(res.detail));
+    const alto = res.prediccion === 1;
+    const pct = (v) => (v * 100).toFixed(1) + " %";
+    caja.innerHTML = `
+      <span class="etiqueta ${alto ? "alto" : "bajo"}">${alto ? "Riesgo alto" : "Riesgo bajo"}</span>
+      <p>Salida del modelo: <strong>${pct(res.probabilidad)}</strong> · umbral de decisión: <strong>${pct(res.umbral)}</strong></p>
+      <div class="barra">
+        <div class="relleno" style="width:${pct(res.probabilidad)}; background:${alto ? "var(--rojo)" : "var(--verde)"}"></div>
+        <div class="marca" style="left:${pct(res.umbral)}" title="umbral"></div>
+      </div>
+      <div class="leyenda"><span>0 %</span><span>la línea negra es el umbral</span><span>100 %</span></div>
+      <p class="aviso">${res.aviso} Modelo: ${res.modelo}. El umbral se eligió para detectar al menos
+      el 80 % de los ictus en validación, por eso salen bastantes falsas alarmas.</p>`;
+  } catch (err) {
+    caja.innerHTML = `<p class="error">No se pudo clasificar: ${err.message}</p>`;
+  } finally {
+    boton.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
