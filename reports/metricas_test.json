@@ -94,5 +94,50 @@
     }
   ],
   "n_test": 997,
-  "positivos_test": 50
+  "positivos_test": 50,
+  "calibracion": {
+    "platt": {
+      "recall": 0.8,
+      "precision": 0.1423487544483986,
+      "f1": 0.24169184290030213,
+      "auc_roc": 0.8366420274551214,
+      "auc_pr": 0.18199846587960497,
+      "umbral": 0.0646
+    },
+    "isotonica": {
+      "recall": 0.86,
+      "precision": 0.14052287581699346,
+      "f1": 0.24157303370786518,
+      "auc_roc": 0.8408658922914467,
+      "auc_pr": 0.16789474325641246,
+      "umbral": 0.0625
+    }
+  },
+  "intervalos_bootstrap_test": {
+    "recall": {
+      "media": 0.801,
+      "ic_inferior": 0.6818,
+      "ic_superior": 0.9091
+    },
+    "precision": {
+      "media": 0.1412,
+      "ic_inferior": 0.1007,
+      "ic_superior": 0.1794
+    },
+    "f1": {
+      "media": 0.2395,
+      "ic_inferior": 0.1772,
+      "ic_superior": 0.2959
+    },
+    "auc_roc": {
+      "media": 0.8367,
+      "ic_inferior": 0.7908,
+      "ic_superior": 0.8762
+    },
+    "auc_pr": {
+      "media": 0.1888,
+      "ic_inferior": 0.1152,
+      "ic_superior": 0.2708
+    }
+  }
 }

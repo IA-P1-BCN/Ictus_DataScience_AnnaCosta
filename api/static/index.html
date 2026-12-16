@@ -5,76 +5,144 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Riesgo de ictus · Hospital F5</title>
 <style>
-  :root { --rojo: #c0392b; --verde: #1e8449; --gris: #5d6d7e; --borde: #d5d8dc; }
+  :root {
+    --azul: #0b4f8a;
+    --azul-claro: #e8f1fa;
+    --verde-quirofano: #1a8f85;
+    --rojo: #c0392b;
+    --verde: #1e8449;
+    --gris: #5d6d7e;
+    --borde: #d6e2ee;
+    --texto: #1c2833;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f7; color: #1c2833; }
-  main { max-width: 860px; margin: 0 auto; padding: 2rem 1rem 3rem; }
-  h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
-  .sub { color: var(--gris); margin: 0 0 1.5rem; }
-  form, .resultado { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 1.5rem; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem 1.25rem; }
-  label { display: flex; flex-direction: column; gap: .35rem; font-size: .9rem; font-weight: 600; }
-  input, select { font: inherit; font-weight: 400; padding: .5rem .6rem; border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
-  button { margin-top: 1.5rem; font: inherit; font-weight: 600; padding: .7rem 1.6rem; border: 0; border-radius: 6px; background: #1c2833; color: #fff; cursor: pointer; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f6fa; color: var(--texto); }
+
+  /* Cabecera */
+  header { background: linear-gradient(120deg, var(--azul), var(--verde-quirofano)); color: #fff; }
+  .cabecera { max-width: 900px; margin: 0 auto; padding: 1.6rem 1rem; display: flex; align-items: center; gap: 1rem; }
+  .icono { width: 56px; height: 56px; flex-shrink: 0; background: rgba(255, 255, 255, .15); border-radius: 14px; padding: 8px; }
+  h1 { margin: 0; font-size: 1.7rem; }
+  .sub { margin: .2rem 0 0; opacity: .9; }
+
+  main { max-width: 900px; margin: -1rem auto 0; padding: 0 1rem 2rem; }
+
+  /* Formulario */
+  form, .resultado { background: #fff; border: 1px solid var(--borde); border-radius: 12px;
+                     box-shadow: 0 4px 14px rgba(11, 79, 138, .08); padding: 1.5rem; }
+  fieldset { border: 0; margin: 0 0 1.4rem; padding: 0; }
+  legend { display: flex; align-items: center; gap: .5rem; font-weight: 700; color: var(--azul);
+           margin-bottom: .8rem; padding-bottom: .4rem; border-bottom: 2px solid var(--azul-claro); width: 100%; }
+  .numero { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+            border-radius: 50%; background: var(--azul); color: #fff; font-size: .85rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem 1.25rem; }
+  label { display: flex; flex-direction: column; gap: .35rem; font-size: .9rem; font-weight: 600; color: var(--gris); }
+  input, select { font: inherit; font-weight: 400; color: var(--texto); padding: .55rem .65rem;
+                  border: 1px solid var(--borde); border-radius: 8px; background: #fbfdff; }
+  input:focus, select:focus { outline: 2px solid var(--verde-quirofano); outline-offset: 1px; border-color: var(--verde-quirofano); }
+  button { font: inherit; font-weight: 700; padding: .8rem 1.8rem; border: 0; border-radius: 8px;
+           background: var(--azul); color: #fff; cursor: pointer; }
+  button:hover { background: #083d6b; }
   button:disabled { opacity: .6; cursor: wait; }
-  .resultado { margin-top: 1.5rem; display: none; }
-  .etiqueta { display: inline-block; padding: .35rem .8rem; border-radius: 999px; color: #fff; font-weight: 700; }
-  .alto { background: var(--rojo); } .bajo { background: var(--verde); }
+
+  /* Resultado */
+  .resultado { margin-top: 1.5rem; display: none; border-left: 8px solid var(--gris); }
+  .resultado.alto { border-left-color: var(--rojo); }
+  .resultado.bajo { border-left-color: var(--verde); }
+  .resultado h2 { margin: 0 0 .8rem; font-size: 1.1rem; color: var(--azul); }
+  .etiqueta { display: inline-block; padding: .35rem .9rem; border-radius: 999px; color: #fff; font-weight: 700; }
+  .etiqueta.alto { background: var(--rojo); }
+  .etiqueta.bajo { background: var(--verde); }
   .barra { position: relative; height: 14px; background: #eaeded; border-radius: 7px; margin: 1.2rem 0 .4rem; }
-  .relleno { height: 100%; border-radius: 7px; background: var(--gris); }
-  .marca { position: absolute; top: -5px; width: 2px; height: 24px; background: #1c2833; }
+  .relleno { height: 100%; border-radius: 7px; }
+  .relleno.alto { background: var(--rojo); }
+  .relleno.bajo { background: var(--verde); }
+  .marca { position: absolute; top: -5px; width: 2px; height: 24px; background: var(--texto); }
   .leyenda { display: flex; justify-content: space-between; font-size: .8rem; color: var(--gris); }
-  .aviso { font-size: .82rem; color: var(--gris); margin-top: 1rem; }
-  .error { color: var(--rojo); }
+  .aviso { font-size: .82rem; color: var(--gris); margin: 1rem 0 0; }
+  .error { color: var(--rojo); margin: 0; }
+
+  footer { text-align: center; font-size: .8rem; color: var(--gris); padding: 0 1rem 2rem; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Riesgo de ictus</h1>
-  <p class="sub">Prototipo del hospital F5 · rellena los datos del paciente antes de la consulta.</p>
-
-  <form id="form">
-    <div class="grid">
-      <label>Edad (años)<input name="age" type="number" min="0" max="120" step="0.1" value="67" required></label>
-      <label>Sexo
-        <select name="gender"><option value="Female">Mujer</option><option value="Male" selected>Hombre</option></select>
-      </label>
-      <label>Hipertensión
-        <select name="hypertension"><option value="0">No</option><option value="1">Sí</option></select>
-      </label>
-      <label>Cardiopatía
-        <select name="heart_disease"><option value="0">No</option><option value="1" selected>Sí</option></select>
-      </label>
-      <label>Glucosa media (mg/dL)<input name="avg_glucose_level" type="number" min="40" max="400" step="0.01" value="228.69" required></label>
-      <label>IMC<input name="bmi" type="number" min="10" max="80" step="0.1" value="36.6" required></label>
-      <label>Tabaco
-        <select name="smoking_status">
-          <option value="never smoked">Nunca ha fumado</option>
-          <option value="formerly smoked" selected>Ex fumador</option>
-          <option value="smokes">Fuma</option>
-          <option value="Unknown">Desconocido</option>
-        </select>
-      </label>
-      <label>Alguna vez casado/a
-        <select name="ever_married"><option value="Yes">Sí</option><option value="No">No</option></select>
-      </label>
-      <label>Tipo de trabajo
-        <select name="work_type">
-          <option value="Private">Empresa privada</option>
-          <option value="Self-employed">Autónomo</option>
-          <option value="Govt_job">Sector público</option>
-          <option value="children">Menor (niño/a)</option>
-        </select>
-      </label>
-      <label>Residencia
-        <select name="Residence_type"><option value="Urban">Urbana</option><option value="Rural">Rural</option></select>
-      </label>
+<header>
+  <div class="cabecera">
+    <!-- Corazón con la línea de un electrocardiograma -->
+    <svg class="icono" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M24 42 C10 32 4 25 4 16 C4 9.5 9 5 15 5 C19 5 22 7 24 10 C26 7 29 5 33 5 C39 5 44 9.5 44 16 C44 25 38 32 24 42 Z"
+            fill="#fff" opacity=".95"/>
+      <polyline points="8,22 17,22 20,15 24,29 27,19 29,22 40,22"
+                fill="none" stroke="#0b4f8a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>Riesgo de ictus</h1>
+      <p class="sub">Prototipo del hospital F5 · rellena los datos del paciente antes de la consulta.</p>
     </div>
+  </div>
+</header>
+
+<main>
+  <form id="form">
+    <fieldset>
+      <legend><span class="numero">1</span> Datos del paciente</legend>
+      <div class="grid">
+        <label>Edad (años)<input name="age" type="number" min="0" max="120" step="0.1" value="67" required></label>
+        <label>Sexo
+          <select name="gender"><option value="Female">Mujer</option><option value="Male" selected>Hombre</option></select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="numero">2</span> Antecedentes clínicos</legend>
+      <div class="grid">
+        <label>Hipertensión
+          <select name="hypertension"><option value="0">No</option><option value="1">Sí</option></select>
+        </label>
+        <label>Cardiopatía
+          <select name="heart_disease"><option value="0">No</option><option value="1" selected>Sí</option></select>
+        </label>
+        <label>Glucosa media (mg/dL)<input name="avg_glucose_level" type="number" min="40" max="400" step="0.01" value="228.69" required></label>
+        <label>IMC<input name="bmi" type="number" min="10" max="80" step="0.1" value="36.6" required></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="numero">3</span> Hábitos y entorno</legend>
+      <div class="grid">
+        <label>Tabaco
+          <select name="smoking_status">
+            <option value="never smoked">Nunca ha fumado</option>
+            <option value="formerly smoked" selected>Ex fumador</option>
+            <option value="smokes">Fuma</option>
+            <option value="Unknown">Desconocido</option>
+          </select>
+        </label>
+        <label>Alguna vez casado/a
+          <select name="ever_married"><option value="Yes">Sí</option><option value="No">No</option></select>
+        </label>
+        <label>Tipo de trabajo
+          <select name="work_type">
+            <option value="Private">Empresa privada</option>
+            <option value="Self-employed">Autónomo</option>
+            <option value="Govt_job">Sector público</option>
+            <option value="children">Menor (niño/a)</option>
+          </select>
+        </label>
+        <label>Residencia
+          <select name="Residence_type"><option value="Urban">Urbana</option><option value="Rural">Rural</option></select>
+        </label>
+      </div>
+    </fieldset>
+
     <button type="submit" id="enviar">Clasificar paciente</button>
   </form>
 
   <section class="resultado" id="resultado" aria-live="polite"></section>
 </main>
+
+<footer>Prototipo académico · no sustituye el criterio del personal médico.</footer>
 
 <script>
 const form = document.getElementById("form");
@@ -87,6 +155,7 @@ form.addEventListener("submit", async (e) => {
   const datos = Object.fromEntries(new FormData(form));
   NUMERICOS.forEach((k) => (datos[k] = Number(datos[k])));
   boton.disabled = true;
+  caja.className = "resultado";
   caja.style.display = "block";
   caja.innerHTML = "Calculando…";
   try {
@@ -95,22 +164,34 @@ form.addEventListener("submit", async (e) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),
     });
+    if (!r.ok) throw new Error("La API no ha podido clasificar al paciente");
     const res = await r.json();
-    if (!r.ok) throw new Error(JSON.stringify(res.detail));
-    const alto = res.prediccion === 1;
+
+    let riesgo = "bajo";
+    let texto = "Riesgo bajo";
+    if (res.prediccion === 1) {
+      riesgo = "alto";
+      texto = "Riesgo alto";
+    }
     const pct = (v) => (v * 100).toFixed(1) + " %";
+    // En CSS el porcentaje va sin espacio ("84.6%"), si no el navegador lo ignora
+    const anchoBarra = (res.probabilidad * 100).toFixed(1) + "%";
+    const posicionUmbral = (res.umbral * 100).toFixed(1) + "%";
+
+    caja.className = "resultado " + riesgo;
     caja.innerHTML = `
-      <span class="etiqueta ${alto ? "alto" : "bajo"}">${alto ? "Riesgo alto" : "Riesgo bajo"}</span>
+      <h2>Informe de clasificación</h2>
+      <span class="etiqueta ${riesgo}">${texto}</span>
       <p>Salida del modelo: <strong>${pct(res.probabilidad)}</strong> · umbral de decisión: <strong>${pct(res.umbral)}</strong></p>
       <div class="barra">
-        <div class="relleno" style="width:${pct(res.probabilidad)}; background:${alto ? "var(--rojo)" : "var(--verde)"}"></div>
-        <div class="marca" style="left:${pct(res.umbral)}" title="umbral"></div>
+        <div class="relleno ${riesgo}" style="width:${anchoBarra}"></div>
+        <div class="marca" style="left:${posicionUmbral}" title="umbral"></div>
       </div>
       <div class="leyenda"><span>0 %</span><span>la línea negra es el umbral</span><span>100 %</span></div>
       <p class="aviso">${res.aviso} Modelo: ${res.modelo}. El umbral se eligió para detectar al menos
       el 80 % de los ictus en validación, por eso salen bastantes falsas alarmas.</p>`;
-  } catch (err) {
-    caja.innerHTML = `<p class="error">No se pudo clasificar: ${err.message}</p>`;
+  } catch {
+    caja.innerHTML = `<p class="error">No se ha podido clasificar al paciente. Revisa los datos e inténtalo de nuevo.</p>`;
   } finally {
     boton.disabled = false;
   }
