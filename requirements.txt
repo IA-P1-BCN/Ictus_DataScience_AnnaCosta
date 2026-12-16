@@ -13,5 +13,6 @@ uvicorn
 pydantic
 pytest
 httpx
+pytest-playwright
 jupyter
 nbformat

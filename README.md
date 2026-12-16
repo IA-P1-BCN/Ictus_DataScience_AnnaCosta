@@ -84,6 +84,7 @@ Requiere Python 3.12.
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+playwright install chromium        # navegador para los tests del formulario
 cp .env.example .env               # opcional: los valores por defecto ya funcionan
 ```
 
