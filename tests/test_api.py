@@ -18,9 +18,14 @@ PACIENTE = {
 
 
 @pytest.fixture(scope="module")
-def client():
+def client(tmp_path_factory):
+    # Base de datos temporal: los tests no escriben en data/predicciones.db
+    mp = pytest.MonkeyPatch()
+    mp.setenv("GUARDAR_PREDICCIONES", "true")
+    mp.setenv("DB_PATH", str(tmp_path_factory.mktemp("db") / "test.db"))
     with TestClient(app) as c:  # el `with` ejecuta el arranque (carga del modelo)
         yield c
+    mp.undo()
 
 
 def test_health(client):
@@ -74,3 +79,19 @@ def test_formulario_web(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Riesgo de ictus" in r.text
+
+
+def test_predict_se_guarda_en_la_base_de_datos(client):
+    r = client.post("/predict", json=PACIENTE)
+    id_registro = r.json()["id_registro"]
+    assert id_registro is not None
+    ultimas = client.get("/predicciones", params={"limite": 5}).json()
+    assert ultimas[0]["id"] == id_registro
+    assert ultimas[0]["datos"] == PACIENTE
+    assert ultimas[0]["probabilidad"] == r.json()["probabilidad"]
+
+
+def test_sin_guardado_no_hay_registro(client, monkeypatch):
+    monkeypatch.setenv("GUARDAR_PREDICCIONES", "false")
+    assert client.post("/predict", json=PACIENTE).json()["id_registro"] is None
+    assert client.get("/predicciones").status_code == 404

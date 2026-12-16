@@ -5,6 +5,7 @@ Documentación interactiva: http://127.0.0.1:8000/docs
 """
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,15 +14,18 @@ from typing import Literal
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from api import db
 from src.config import ROOT
 from src.paquete import Predictor
 
 STATIC = Path(__file__).parent / "static"
 MODELO_DIR = Path(os.getenv("MODELO_DIR", ROOT / "modelos"))
+
+log = logging.getLogger("api")
 
 AVISO = ("Prototipo académico de clasificación. No es un diagnóstico ni una predicción de riesgo "
          "futuro: la decisión clínica corresponde al médico.")
@@ -55,6 +59,7 @@ class Prediccion(BaseModel):
     clasificacion: Literal["riesgo alto", "riesgo bajo"]
     modelo: str
     aviso: str
+    id_registro: int | None = Field(default=None, description="Id en la base de datos, si se guarda")
 
 
 estado: dict = {}
@@ -100,7 +105,7 @@ def predict(paciente: Paciente):
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     pred = int(resultado["prediccion"])
-    return Prediccion(
+    salida = Prediccion(
         probabilidad=round(float(resultado["probabilidad"]), 4),
         umbral=round(predictor.umbral, 4),
         prediccion=pred,
@@ -108,3 +113,18 @@ def predict(paciente: Paciente):
         modelo=predictor.config["nombre"],
         aviso=AVISO,
     )
+    if db.activado():
+        try:
+            salida.id_registro = db.guardar(paciente.model_dump(), salida.probabilidad, salida.umbral,
+                                            salida.prediccion, salida.modelo)
+        except Exception:  # un fallo al guardar no debe impedir devolver la predicción
+            log.exception("No se pudo guardar la predicción")
+    return salida
+
+
+@app.get("/predicciones")
+def predicciones(limite: int = Query(20, ge=1, le=500)):
+    """Últimas consultas guardadas (datos introducidos y predicción)."""
+    if not db.activado():
+        raise HTTPException(status_code=404, detail="El guardado de predicciones está desactivado")
+    return db.ultimas(limite)
