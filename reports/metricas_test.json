@@ -1,0 +1,143 @@
+{
+  "modelo": "red_regularizada",
+  "umbral": 0.533595860004425,
+  "tabla": [
+    {
+      "conjunto": "train",
+      "recall": 0.8188,
+      "precision": 0.1386,
+      "f1": 0.2371,
+      "auc_roc": 0.8527,
+      "auc_pr": 0.2157
+    },
+    {
+      "conjunto": "validacion",
+      "recall": 0.8163,
+      "precision": 0.1389,
+      "f1": 0.2374,
+      "auc_roc": 0.8334,
+      "auc_pr": 0.2422
+    },
+    {
+      "conjunto": "test",
+      "recall": 0.8,
+      "precision": 0.1423,
+      "f1": 0.2417,
+      "auc_roc": 0.8366,
+      "auc_pr": 0.182
+    }
+  ],
+  "gap_train_test": {
+    "recall": 0.0188,
+    "precision": -0.0037,
+    "f1": -0.0046,
+    "auc_roc": 0.016,
+    "auc_pr": 0.0337
+  },
+  "alarmas_gap_mayor_5_puntos": [],
+  "matriz_confusion_test": {
+    "tn": 706,
+    "fp": 241,
+    "fn": 10,
+    "tp": 40
+  },
+  "importancia_variables": [
+    {
+      "variable": "age",
+      "caida_auc_media": 0.2915,
+      "caida_auc_std": 0.0436
+    },
+    {
+      "variable": "smoking_status",
+      "caida_auc_media": 0.0033,
+      "caida_auc_std": 0.0036
+    },
+    {
+      "variable": "heart_disease",
+      "caida_auc_media": 0.003,
+      "caida_auc_std": 0.0019
+    },
+    {
+      "variable": "hypertension",
+      "caida_auc_media": 0.0025,
+      "caida_auc_std": 0.0023
+    },
+    {
+      "variable": "bmi",
+      "caida_auc_media": 0.0012,
+      "caida_auc_std": 0.0052
+    },
+    {
+      "variable": "avg_glucose_level",
+      "caida_auc_media": 0.0012,
+      "caida_auc_std": 0.0079
+    },
+    {
+      "variable": "gender",
+      "caida_auc_media": 0.0006,
+      "caida_auc_std": 0.002
+    },
+    {
+      "variable": "work_type",
+      "caida_auc_media": -0.0007,
+      "caida_auc_std": 0.0021
+    },
+    {
+      "variable": "ever_married",
+      "caida_auc_media": -0.0029,
+      "caida_auc_std": 0.0029
+    },
+    {
+      "variable": "Residence_type",
+      "caida_auc_media": -0.0044,
+      "caida_auc_std": 0.0026
+    }
+  ],
+  "n_test": 997,
+  "positivos_test": 50,
+  "calibracion": {
+    "platt": {
+      "recall": 0.8,
+      "precision": 0.1423487544483986,
+      "f1": 0.24169184290030213,
+      "auc_roc": 0.8366420274551214,
+      "auc_pr": 0.18199846587960497,
+      "umbral": 0.0646
+    },
+    "isotonica": {
+      "recall": 0.86,
+      "precision": 0.14052287581699346,
+      "f1": 0.24157303370786518,
+      "auc_roc": 0.8408658922914467,
+      "auc_pr": 0.16789474325641246,
+      "umbral": 0.0625
+    }
+  },
+  "intervalos_bootstrap_test": {
+    "recall": {
+      "media": 0.801,
+      "ic_inferior": 0.6818,
+      "ic_superior": 0.9091
+    },
+    "precision": {
+      "media": 0.1412,
+      "ic_inferior": 0.1007,
+      "ic_superior": 0.1794
+    },
+    "f1": {
+      "media": 0.2395,
+      "ic_inferior": 0.1772,
+      "ic_superior": 0.2959
+    },
+    "auc_roc": {
+      "media": 0.8367,
+      "ic_inferior": 0.7908,
+      "ic_superior": 0.8762
+    },
+    "auc_pr": {
+      "media": 0.1888,
+      "ic_inferior": 0.1152,
+      "ic_superior": 0.2708
+    }
+  }
+}

@@ -26,3 +26,7 @@ data/*.xlsx
 .idea/
 .DS_Store
 Thumbs.db
+
+# Herramientas locales
+.serena/
+.playwright-mcp/
