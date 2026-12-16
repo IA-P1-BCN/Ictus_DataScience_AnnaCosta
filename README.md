@@ -413,14 +413,20 @@ habría que usar una base de datos externa que escale a cero.
 ## Limitaciones y siguientes pasos
 
 - **Pocos positivos**: 49 ictus en validación y 50 en test. Las métricas tienen bastante
-  incertidumbre (un paciente cambia el recall en 2 puntos). Una validación cruzada anidada o un
-  bootstrap de intervalos de confianza darían una idea más precisa.
+  incertidumbre (un paciente cambia el recall en 2 puntos). Para medirla, `src/evaluar.py` calcula
+  intervalos de confianza del 95 % por bootstrap sobre el test (1000 remuestreos, sin cambiar el
+  modelo ni el umbral): recall 0,80 [0,68 – 0,91], precisión 0,14 [0,10 – 0,18],
+  AUC-ROC 0,84 [0,79 – 0,88] y AUC-PR 0,19 [0,12 – 0,27]. Una validación cruzada anidada
+  reentrenando la red queda como siguiente paso.
 - **No es riesgo futuro**: el dataset es transversal (¿tuvo un ictus?), no longitudinal.
 - **Precisión baja** (≈ 14 %) en el punto de trabajo: el modelo sirve como cribado para priorizar, no para diagnosticar.
 - **Variables limitadas**: faltan factores clínicos clave (fibrilación auricular, colesterol,
   tensión arterial medida, antecedentes familiares). La edad domina el modelo.
-- **Calibración**: las salidas no son probabilidades. Para mostrarlas como tales habría que
-  calibrar (Platt o isotónica) con datos de validación.
+- **Calibración**: la API sigue devolviendo una puntuación, no una probabilidad calibrada.
+  `src/evaluar.py` prueba la calibración de Platt e isotónica: se ajustan y se elige su umbral en
+  validación, y en test solo se informa (en `reports/metricas_test.json`). Con el umbral elegido el
+  recall en test es 0,80 (Platt) y 0,86 (isotónica), con la misma precisión (≈ 14 %). El modelo
+  servido no cambia: usar la versión calibrada habría que decidirlo con validación, no con este test.
 - **`red_optuna` llegó al tope de 200 épocas** sin que saltara el early stopping (mejor época: 197,
   con lr 3,5e-4). Con más épocas podría mejorar. Queda como siguiente experimento, siempre comparado
   en validación y sin volver a usar este test.

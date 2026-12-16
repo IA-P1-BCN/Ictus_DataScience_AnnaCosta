@@ -19,11 +19,13 @@ import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
 import pandas as pd
+from sklearn.isotonic import IsotonicRegression
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (ConfusionMatrixDisplay, average_precision_score, precision_recall_curve,
                              roc_auc_score, roc_curve)
 
 from src.config import FIGURAS_DIR, MAX_GAP, MODELOS_DIR, REPORTS_DIR, SEED
-from src.metricas import NOMBRES_METRICAS, calcular_metricas, matriz_confusion
+from src.metricas import NOMBRES_METRICAS, calcular_metricas, elegir_umbral, matriz_confusion
 from src.paquete import Predictor
 from src.preprocesado import COLUMNAS, cargar_datos, dividir_datos, separar_xy
 from src.seguimiento import configurar_mlflow
@@ -42,6 +44,53 @@ def importancia_permutacion(predictor, X: pd.DataFrame, y, repeticiones: int = 2
             caidas.append(base - roc_auc_score(y, predictor.predecir_proba(X_perm)))
         filas.append({"variable": col, "caida_auc_media": np.mean(caidas), "caida_auc_std": np.std(caidas)})
     return pd.DataFrame(filas).sort_values("caida_auc_media", ascending=False).reset_index(drop=True)
+
+
+def calibrar_platt(y_val, proba_val, proba_test):
+    """Calibración de Platt (regresión logística sobre las probabilidades)."""
+    clf = LogisticRegression(solver="lbfgs", max_iter=1000, random_state=SEED)
+    clf.fit(proba_val.reshape(-1, 1), y_val)
+    return clf.predict_proba(proba_test.reshape(-1, 1))[:, 1]
+
+
+def calibrar_isotonica(y_val, proba_val, proba_test):
+    """Calibración isotónica (regresión isotónica sobre las probabilidades)."""
+    ir = IsotonicRegression(out_of_bounds="clip")
+    ir.fit(proba_val, y_val)
+    return ir.transform(proba_test)
+
+
+def intervalos_bootstrap(y, proba, umbral, repeticiones: int = 1000) -> dict:
+    """Intervalo de confianza del 95 % de cada métrica, remuestreando el test con reemplazo.
+
+    No cambia el modelo ni el umbral: solo mide cuánto variarían las métricas con otra muestra.
+    """
+    rng = np.random.default_rng(SEED)
+    n = len(y)
+    valores = {}
+    for metrica in NOMBRES_METRICAS:
+        valores[metrica] = []
+
+    for _ in range(repeticiones):
+        indices = rng.choice(n, size=n, replace=True)
+        y_muestra = y[indices]
+        proba_muestra = proba[indices]
+        # Sin ningún positivo no se pueden calcular recall ni AUC
+        if y_muestra.sum() == 0:
+            continue
+        metricas = calcular_metricas(y_muestra, proba_muestra, umbral)
+        for metrica in NOMBRES_METRICAS:
+            valores[metrica].append(metricas[metrica])
+
+    intervalos = {}
+    for metrica in NOMBRES_METRICAS:
+        lista = valores[metrica]
+        intervalos[metrica] = {
+            "media": round(float(np.mean(lista)), 4),
+            "ic_inferior": round(float(np.percentile(lista, 2.5)), 4),
+            "ic_superior": round(float(np.percentile(lista, 97.5)), 4),
+        }
+    return intervalos
 
 
 def figura_matriz(y, proba, umbral, ruta):
@@ -111,6 +160,29 @@ def main():
     gap = (t.loc["train"] - t.loc["test"]).to_dict()
     alarmas = [m for m, v in gap.items() if abs(v) > MAX_GAP]
     y_test, p_test = probas["test"]
+    y_val, p_val = probas["validacion"]
+
+    # Calibración: se ajusta y se elige el umbral en validación; en test solo se informa
+    print("\n--- Calibración ---")
+    p_val_platt = calibrar_platt(y_val, p_val, p_val)
+    p_test_platt = calibrar_platt(y_val, p_val, p_test)
+    umbral_platt = elegir_umbral(y_val, p_val_platt)
+    metricas_platt = calcular_metricas(y_test, p_test_platt, umbral_platt)
+    metricas_platt["umbral"] = round(umbral_platt, 4)
+    print("Platt:", metricas_platt)
+
+    p_val_iso = calibrar_isotonica(y_val, p_val, p_val)
+    p_test_iso = calibrar_isotonica(y_val, p_val, p_test)
+    umbral_iso = elegir_umbral(y_val, p_val_iso)
+    metricas_iso = calcular_metricas(y_test, p_test_iso, umbral_iso)
+    metricas_iso["umbral"] = round(umbral_iso, 4)
+    print("Isotónica:", metricas_iso)
+
+    print("\n--- Intervalos de confianza 95 % por bootstrap (test, 1000 repeticiones) ---")
+    intervalos = intervalos_bootstrap(y_test, p_test, umbral)
+    for metrica in NOMBRES_METRICAS:
+        ic = intervalos[metrica]
+        print(f"  {metrica}: {ic['media']:.3f}  [{ic['ic_inferior']:.3f}, {ic['ic_superior']:.3f}]")
 
     FIGURAS_DIR.mkdir(parents=True, exist_ok=True)
     figura_matriz(y_test, p_test, umbral, FIGURAS_DIR / "matriz_confusion.png")
@@ -129,6 +201,11 @@ def main():
         "importancia_variables": imp.round(4).to_dict(orient="records"),
         "n_test": int(len(y_test)),
         "positivos_test": int(y_test.sum()),
+        "calibracion": {
+            "platt": metricas_platt,
+            "isotonica": metricas_iso,
+        },
+        "intervalos_bootstrap_test": intervalos,
     }
     REPORTS_DIR.mkdir(exist_ok=True)
     (REPORTS_DIR / "metricas_test.json").write_text(json.dumps(resultado, indent=2, ensure_ascii=False),
