@@ -36,8 +36,12 @@ rendimiento del modelo.
 | **Variable que más pesa** | Edad, con mucha diferencia; luego cardiopatía, hipertensión y tabaco |
 
 Niveles entregados: 🟢 esencial completo · 🟡 medio completo (Optuna, validación cruzada del
-baseline, pytest) · 🟠 avanzado: Dockerfile y guardado de predicciones en SQLite; el despliegue
-público queda documentado, pero no está hecho.
+baseline, pytest) · 🟠 avanzado: Dockerfile, guardado de predicciones en SQLite y despliegue
+público en Render.
+
+**Demo en línea:** https://ictus-api-anna-costa.onrender.com (formulario) ·
+[/docs](https://ictus-api-anna-costa.onrender.com/docs) (API). Si nadie lo ha usado en los
+últimos 15 minutos, la primera carga tarda cerca de un minuto mientras el servicio arranca.
 
 ## Estructura del repositorio
 
@@ -403,8 +407,10 @@ docker run --rm -p 8000:8000 riesgo-ictus-api
 La imagen usa `requirements-api.txt` (sin MLflow, Optuna ni Jupyter), corre con un usuario sin
 privilegios y escucha en `$PORT` (8000 por defecto).
 
-**Despliegue en Render (pendiente).** *New → Web Service* desde el repositorio, entorno Docker,
-plan gratuito. El plan gratuito duerme el servicio tras 15 minutos sin tráfico y lo despierta con
+**Despliegue en Render.** La API está publicada en https://ictus-api-anna-costa.onrender.com
+(Web Service desde la URL pública del repositorio, entorno Docker, plan gratuito, región Frankfurt).
+Render no se entera de los push al repo: para publicar cambios hay que pulsar
+*Manual Deploy → Deploy latest commit*. El plan gratuito duerme el servicio tras 15 minutos sin tráfico y lo despierta con
 la siguiente petición (la primera puede tardar cerca de un minuto mientras arranca y carga TensorFlow). **Es intencionado**:
 no se deben configurar pings periódicos ni monitores externos para mantenerlo despierto, porque
 agotarían las horas gratuitas del mes. El health check es `/health`, que no toca la base de datos.
@@ -431,7 +437,7 @@ habría que usar una base de datos externa que escale a cero.
 - **`red_optuna` llegó al tope de 200 épocas** sin que saltara el early stopping (mejor época: 197,
   con lr 3,5e-4). Con más épocas podría mejorar. Queda como siguiente experimento, siempre comparado
   en validación y sin volver a usar este test.
-- Desplegar en Render con una base de datos externa (p. ej. Neon) que escale a cero.
+- Guardar las predicciones de Render en una base de datos externa (p. ej. Neon) que escale a cero.
 
 ## Organización del trabajo
 
