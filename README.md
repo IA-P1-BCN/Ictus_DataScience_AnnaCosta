@@ -393,9 +393,17 @@ pytest
 - `test_preprocesado.py`: columnas, división estratificada y reproducible, X sin nulos, categoría
   desconocida, errores con columnas que faltan o valores no numéricos.
 - `test_metricas.py`: la regla del umbral, métricas, matriz de confusión, pesos de clase y sobremuestreo.
+- `test_modelos.py`: la red se entrena y devuelve probabilidades.
+- `test_seleccion.py`: la regla de selección elige el único modelo que la cumple, el más sencillo si
+  empatan (menos de 0,01 de AUC-PR), el mejor si la diferencia es clara, y falla si no la cumple ninguno.
+- `test_evaluar.py`: los intervalos bootstrap están ordenados, contienen el valor medido y son
+  reproducibles; la calibración de Platt mantiene el orden y la isotónica no lo invierte.
+- `test_paquete.py`: el paquete guardado predice igual que el modelo y la predicción respeta el umbral.
 - `test_api.py`: `/health`, `/predict` (respuesta coherente con el umbral; un paciente mayor con
   factores de riesgo puntúa más que un niño), 422 con datos inválidos o incompletos, `/modelo`,
   formulario y guardado en una base de datos temporal.
+- `test_formulario_navegador.py`: con Playwright, el formulario en un navegador real da riesgo alto y
+  riesgo bajo con dos pacientes de ejemplo, y no deja enviar una edad negativa.
 
 ## Docker y despliegue
 
