@@ -49,5 +49,5 @@ Cada tarjeta corresponde a una rama `feature/...` que se integra en `dev` con un
 | Tarjeta | Rama | Estado |
 |---|---|---|
 | README e informe de rendimiento | `feature/informe` | Done |
-| Ensayar la demo | — | To do |
+| Ensayar la demo | — | Done |
 | Despliegue público (Render) | `main` | Done |

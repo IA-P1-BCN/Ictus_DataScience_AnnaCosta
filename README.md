@@ -388,7 +388,7 @@ umbral, predicción y modelo. Se abre una conexión por petición: no hay pools 
 pytest
 ```
 
-26 tests en `tests/`:
+41 tests en `tests/`:
 
 - `test_preprocesado.py`: columnas, división estratificada y reproducible, X sin nulos, categoría
   desconocida, errores con columnas que faltan o valores no numéricos.
