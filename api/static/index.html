@@ -64,6 +64,8 @@
   .error { color: var(--rojo); margin: 0; }
 
   footer { text-align: center; font-size: .8rem; color: var(--gris); padding: 0 1rem 2rem; }
+  footer p { margin: .3rem 0; }
+  footer a { color: var(--azul); }
 </style>
 </head>
 <body>
@@ -143,7 +145,11 @@
   <section class="resultado" id="resultado" aria-live="polite"></section>
 </main>
 
-<footer>Prototipo académico · no sustituye el criterio del personal médico.</footer>
+<footer>
+  <p>Prototipo académico · no sustituye el criterio del personal médico.</p>
+  <p>Created by <a href="https://github.com/costanna" target="_blank" rel="noopener">@costanna</a>
+    · <a href="https://annacosta-data.vercel.app" target="_blank" rel="noopener">Portfolio</a></p>
+</footer>
 
 <script>
 const form = document.getElementById("form");
